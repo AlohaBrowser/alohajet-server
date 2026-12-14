@@ -12,3 +12,6 @@ out/
 *.tar.gz
 *.tgz
 dist/
+
+# Working notes for Claude: local only, never in the repository
+CLAUDE.md

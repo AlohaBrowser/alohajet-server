@@ -15,7 +15,6 @@ Not tied to one cloud: the Nebius AI Cloud marketplace card is one of the target
 | `Dockerfile` | the final image = runtime + `gateway/` |
 | `helm/alohajet/` | Helm chart |
 | `marketplace/nebius/` | the Nebius marketplace form (`values.form.json`) |
-| `CLAUDE.md` | working notes and log (in Russian) |
 
 ## Run the ready image
 
