@@ -6,6 +6,8 @@
 #     -e GATEWAY_API_KEYS=<key of 16+ chars> aloha/alohajet-server:dev
 ARG RUNTIME_IMAGE=aloha/alohajet-runtime:dev
 FROM ${RUNTIME_IMAGE}
+LABEL org.opencontainers.image.source=https://github.com/AlohaBrowser/alohajet-server \
+      org.opencontainers.image.description="AlohaJet + AlohaBrowser behind an HTTP/MCP gateway"
 
 COPY --chown=root:root gateway/package.json /opt/gateway/package.json
 COPY --chown=root:root gateway/src/ /opt/gateway/src/
