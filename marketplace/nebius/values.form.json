@@ -1,0 +1,107 @@
+{
+  "type": "object",
+  "required": true,
+  "viewSpec": {
+    "type": "base",
+    "order": [
+      "mk8sCluster",
+      "llm.provider",
+      "llm.apiKey",
+      "llm.model",
+      "llm.baseUrl",
+      "siteTools.enabled",
+      "gateway.concurrency",
+      "replicaCount"
+    ],
+    "layout": ""
+  },
+  "properties": {
+    "mk8sCluster": {
+      "type": "object",
+      "required": true,
+      "viewSpec": {
+        "type": "mk8s_cluster"
+      }
+    },
+    "llm.provider": {
+      "type": "string",
+      "enum": [
+        "tokenfactory",
+        "openai-compatible"
+      ],
+      "description": {
+        "tokenfactory": "Nebius Token Factory",
+        "openai-compatible": "OpenAI-compatible server (vLLM, Ollama)"
+      },
+      "defaultValue": "tokenfactory",
+      "required": true,
+      "viewSpec": {
+        "type": "select",
+        "layout": "row",
+        "layoutTitle": "LLM provider",
+        "layoutDescription": "The model the browser agent thinks with. Token Factory is billed to your Nebius account; an OpenAI-compatible server can run in this cluster."
+      }
+    },
+    "llm.apiKey": {
+      "type": "string",
+      "required": false,
+      "viewSpec": {
+        "type": "password",
+        "layout": "row",
+        "layoutTitle": "API key",
+        "layoutDescription": "Your Token Factory API key (required for Token Factory). Stored in a Kubernetes Secret in this namespace."
+      }
+    },
+    "llm.model": {
+      "type": "string",
+      "required": true,
+      "defaultValue": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "viewSpec": {
+        "type": "base",
+        "layout": "row",
+        "layoutTitle": "Model",
+        "layoutDescription": "A model with tool calling, e.g. deepseek-ai/DeepSeek-V4.1-Flash-1017 or moonshotai/Kimi-K3."
+      }
+    },
+    "llm.baseUrl": {
+      "type": "string",
+      "required": true,
+      "defaultValue": "https://api.tokenfactory.nebius.com/v1",
+      "viewSpec": {
+        "type": "base",
+        "layout": "row",
+        "layoutTitle": "API base URL",
+        "layoutDescription": "Token Factory by default. For a server in this cluster, e.g. http://vllm-serve-svc.vllm:8000/v1"
+      }
+    },
+    "siteTools.enabled": {
+      "type": "boolean",
+      "defaultValue": true,
+      "viewSpec": {
+        "type": "switch",
+        "layout": "row",
+        "layoutTitle": "Saved site tools",
+        "layoutDescription": "Ready-made actions for supported sites from Aloha. On those sites only, the site's address and the task text go to Aloha's automation service. Off: nothing is sent to Aloha."
+      }
+    },
+    "gateway.concurrency": {
+      "type": "number",
+      "defaultValue": 2,
+      "viewSpec": {
+        "type": "base",
+        "layout": "row",
+        "layoutTitle": "Browser tasks per pod",
+        "layoutDescription": "Tasks each pod runs at the same time. Each needs about 1 CPU and 1 GiB of memory."
+      }
+    },
+    "replicaCount": {
+      "type": "number",
+      "defaultValue": 1,
+      "viewSpec": {
+        "type": "base",
+        "layout": "row",
+        "layoutTitle": "Pods"
+      }
+    }
+  }
+}

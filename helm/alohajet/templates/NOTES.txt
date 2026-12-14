@@ -1,0 +1,10 @@
+AlohaJet gateway: http://{{ include "alohajet.fullname" . }}.{{ .Release.Namespace }}.svc:{{ .Values.service.port }}
+
+API key:
+  kubectl get secret {{ include "alohajet.fullname" . }} -n {{ .Release.Namespace }} -o jsonpath='{.data.GATEWAY_API_KEYS}' | base64 -d
+
+Try it:
+  kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "alohajet.fullname" . }} 8080:{{ .Values.service.port }}
+  curl -X POST 'http://localhost:8080/v1/tasks?wait=120' -H "Authorization: Bearer $KEY" \
+    -H 'Content-Type: application/json' -d '{"task":"Go to https://example.com and return the page title."}'
+MCP endpoint: /mcp

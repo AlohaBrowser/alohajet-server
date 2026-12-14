@@ -1,0 +1,4 @@
+# The root Dockerfile needs only the gateway's code.
+*
+!gateway/package.json
+!gateway/src/

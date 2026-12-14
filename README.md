@@ -1,0 +1,50 @@
+# alohajet-server
+
+AlohaJet (an AI agent that drives a browser) and AlohaBrowser (Aloha's headless browser with a built-in ad blocker) in
+one container, behind an HTTP and MCP API. Self-hosted: the customer runs it in Docker or Kubernetes with their own
+LLM (Nebius Token Factory, any OpenAI-compatible server such as vLLM or Ollama, or Aloha's knowledge graph).
+
+Not tied to one cloud: the Nebius AI Cloud marketplace card is one of the targets (`marketplace/nebius/`).
+
+## Layout
+
+| Path | What |
+|---|---|
+| `gateway/` | the gateway in Node.js (standard library only): API keys, queue, concurrency limit, task tickets, MCP. API — `gateway/README.md` |
+| `docker/` | the runtime image (Ubuntu noble + browser libraries + Node 22 + `alohajet` + `alohajet-agent` + AlohaBrowser), `build.sh`, checks, seccomp profile — `docker/README.md` |
+| `Dockerfile` | the final image = runtime + `gateway/` |
+| `helm/alohajet/` | Helm chart |
+| `marketplace/nebius/` | the Nebius marketplace form (`values.form.json`) |
+| `CLAUDE.md` | working notes and log (in Russian) |
+
+## Run the ready image
+
+The image is private: `docker login ghcr.io` with a GitHub token that has `read:packages`.
+
+```sh
+docker pull ghcr.io/alohabrowser/alohajet-server:0.1.0
+docker run --rm -p 8080:8080 --shm-size=1g \
+  --security-opt seccomp=docker/seccomp-chromium.json \
+  -e GATEWAY_API_KEYS=<client key, 16+ chars> \
+  -e ALOHAJET_EMBEDDED_PROVIDER=local \
+  -e ALOHAJET_EMBEDDED_BASE=https://api.tokenfactory.nebius.com/v1 \
+  -e ALOHAJET_EMBEDDED_TOKEN \
+  -e ALOHAJET_EMBEDDED_MODEL=deepseek-ai/DeepSeek-V4.1-Flash-1017 \
+  ghcr.io/alohabrowser/alohajet-server:0.1.0
+```
+
+`-e ALOHAJET_EMBEDDED_TOKEN` without a value passes the LLM key from your shell's environment: never write keys into
+files or commands. Site tools from the knowledge graph: `-e ALOHAJET_LOCAL_SITE_TOOLS=prod|dev|off`. Requests — `gateway/README.md`.
+
+Inside the image the browser is `/opt/aloha-browser/aloha_browser`.
+
+## Build from source
+
+1. The browser: `aloha-browser-linux64-<version>-<build-id>.tar.gz` and its `.sha256` from this repository's
+   GitHub Releases (`gh release download -R AlohaBrowser/alohajet-server`).
+2. The agent binaries `alohajet` and `alohajet-agent` (with `*.resources`) are built from Aloha's private repositories.
+   Without them, take them from the ready image: `docker create` it and `docker cp /opt/alohajet/bin/. ./jet/`.
+3. `docker/build.sh` (paths through `ALOHAJET_CLI_BIN`, `ALOHAJET_AGENT_DIR`, `CHROMIUM_TARBALL`; see its header)
+   builds `aloha/alohajet-runtime:dev`, then `docker build -t aloha/alohajet-server:dev .` from the repository root.
+4. Checks: `IMAGE=aloha/alohajet-runtime:dev sh docker/check.sh`; gateway tests:
+   `cd gateway && node --test test/*.test.js`.

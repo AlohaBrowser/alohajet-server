@@ -1,0 +1,10 @@
+# Local test cluster: one node, our Chromium seccomp profile mounted where kubelet looks for Localhost profiles.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: nebius-gw
+nodes:
+  - role: control-plane
+    extraMounts:
+      - hostPath: /media/aloha-agent/disk2/alohajet/nebius_gateway/docker/seccomp-chromium.json
+        containerPath: /var/lib/kubelet/seccomp/profiles/seccomp-chromium.json
+        readOnly: true

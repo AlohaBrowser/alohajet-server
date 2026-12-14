@@ -1,0 +1,6 @@
+apiVersion: v2
+name: alohajet
+description: AlohaJet browser agent with Aloha Chromium (built-in ad blocker) behind an HTTP/MCP gateway
+type: application
+version: 0.1.0
+appVersion: "0.1.0-dev"

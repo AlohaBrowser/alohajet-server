@@ -1,0 +1,58 @@
+image:
+  repository: ghcr.io/alohabrowser/alohajet-server
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+# Pods; each runs `gateway.concurrency` browser tasks at a time.
+replicaCount: 1
+
+gateway:
+  # Client API keys (>= 16 chars each). Empty: a random key is generated once and kept in the Secret.
+  apiKeys: []
+  concurrency: 2
+  queueMax: 50
+  taskTimeoutSec: 300
+  resultTtlSec: 3600
+  shutdownGraceSec: 25
+
+# Which LLM drives the agent.
+#   tokenfactory      — Nebius Token Factory with the customer's key (default; OpenAI-compatible, baseUrl below)
+#   openai-compatible — any OpenAI-compatible server, e.g. vLLM or Ollama in the same cluster: set baseUrl
+#   knowledge-graph   — Aloha's knowledge graph (nothing to configure; Aloha pays for the tokens)
+llm:
+  provider: tokenfactory
+  # The key: either here (kept in this release's Secret) or in a Secret you created yourself.
+  apiKey: ""
+  existingSecret: ""
+  existingSecretKey: api-key
+  model: deepseek-ai/DeepSeek-V4.1-Flash-1017
+  baseUrl: https://api.tokenfactory.nebius.com/v1
+
+# Saved site tools from Aloha (tokenfactory / openai-compatible only). Once a day the agent fetches
+# the list of sites that have saved automations; on those sites only, the site's address and the
+# task text go to Aloha's automation service. Off: nothing is sent to Aloha.
+siteTools:
+  enabled: true
+  stand: prod
+
+# Chrome keeps its own sandbox (user namespaces); the runtime default seccomp profile forbids that.
+# Localhost: the profile file must exist on every node under /var/lib/kubelet/seccomp/<localhostProfile>.
+seccomp:
+  type: Localhost
+  localhostProfile: profiles/seccomp-chromium.json
+
+shmSize: 1Gi
+
+service:
+  type: ClusterIP
+  port: 8080
+
+resources:
+  requests:
+    cpu: "1"
+    memory: 2Gi
+  limits:
+    memory: 4Gi
+
+nodeSelector: {}
+tolerations: []

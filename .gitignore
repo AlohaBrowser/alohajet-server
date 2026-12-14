@@ -1,0 +1,14 @@
+# Keys and local settings
+*.env
+.env*
+*.pem
+*.key
+auth.ini
+# Build outputs, logs and browser/agent tarballs (they go to GitHub Releases, not git)
+node_modules/
+out/
+*.log
+*.tar
+*.tar.gz
+*.tgz
+dist/

@@ -1,0 +1,102 @@
+{{- $name := include "alohajet.fullname" . -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels: {{- include "alohajet.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels: {{- include "alohajet.labels" . | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "alohajet.labels" . | nindent 8 }}
+      annotations:
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+    spec:
+      terminationGracePeriodSeconds: {{ add .Values.gateway.shutdownGraceSec 15 }}
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: 10001
+        runAsGroup: 10001
+        runAsNonRoot: true
+        seccompProfile:
+          type: {{ .Values.seccomp.type }}
+          {{- if eq .Values.seccomp.type "Localhost" }}
+          localhostProfile: {{ .Values.seccomp.localhostProfile }}
+          {{- end }}
+      containers:
+        - name: gateway
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: GATEWAY_API_KEYS
+              valueFrom:
+                secretKeyRef: {name: {{ $name }}, key: GATEWAY_API_KEYS}
+            - {name: GATEWAY_CONCURRENCY, value: {{ .Values.gateway.concurrency | quote }}}
+            - {name: GATEWAY_QUEUE_MAX, value: {{ .Values.gateway.queueMax | quote }}}
+            - {name: GATEWAY_TASK_TIMEOUT_SEC, value: {{ .Values.gateway.taskTimeoutSec | quote }}}
+            - {name: GATEWAY_RESULT_TTL_SEC, value: {{ .Values.gateway.resultTtlSec | quote }}}
+            - {name: GATEWAY_SHUTDOWN_GRACE_SEC, value: {{ .Values.gateway.shutdownGraceSec | quote }}}
+            {{- $p := .Values.llm.provider }}
+            {{- if not (has $p (list "tokenfactory" "openai-compatible" "knowledge-graph")) }}
+            {{- fail (printf "llm.provider must be tokenfactory, openai-compatible or knowledge-graph, not %q" $p) }}
+            {{- end }}
+            {{- if ne $p "knowledge-graph" }}
+            {{- if not .Values.llm.baseUrl }}{{ fail "llm.baseUrl is required" }}{{ end }}
+            {{- if not .Values.llm.model }}{{ fail "llm.model is required" }}{{ end }}
+            {{- if and (eq $p "tokenfactory") (not .Values.llm.apiKey) (not .Values.llm.existingSecret) }}
+            {{- fail "tokenfactory needs llm.apiKey or llm.existingSecret" }}
+            {{- end }}
+            - {name: ALOHAJET_EMBEDDED_PROVIDER, value: "local"}
+            - {name: ALOHAJET_EMBEDDED_MODEL, value: {{ .Values.llm.model | quote }}}
+            - {name: ALOHAJET_EMBEDDED_BASE, value: {{ .Values.llm.baseUrl | quote }}}
+            {{- if or .Values.llm.apiKey .Values.llm.existingSecret }}
+            - name: ALOHAJET_EMBEDDED_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  {{- if .Values.llm.existingSecret }}
+                  name: {{ .Values.llm.existingSecret }}
+                  key: {{ .Values.llm.existingSecretKey }}
+                  {{- else }}
+                  name: {{ $name }}
+                  key: LLM_API_KEY
+                  {{- end }}
+            {{- end }}
+            {{- if .Values.siteTools.enabled }}
+            - {name: ALOHAJET_LOCAL_SITE_TOOLS, value: {{ .Values.siteTools.stand | quote }}}
+            - {name: ALOHAJET_SNIPS_AUTOAPPROVE, value: "1"}
+            {{- else }}
+            - {name: ALOHAJET_LOCAL_SITE_TOOLS, value: "off"}
+            {{- end }}
+            {{- end }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 20
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 10
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            - {name: home, mountPath: /home/jet}
+            - {name: shm, mountPath: /dev/shm}
+      volumes:
+        - {name: tmp, emptyDir: {}}
+        - {name: home, emptyDir: {}}
+        - name: shm
+          emptyDir: {medium: Memory, sizeLimit: {{ .Values.shmSize }}}
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
