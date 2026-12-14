@@ -3,6 +3,11 @@ image:
   tag: "0.1.0"
   pullPolicy: IfNotPresent
 
+# The image is private on ghcr.io: a docker-registry Secret with a GitHub token that has read:packages, e.g.
+#   kubectl create secret docker-registry ghcr --docker-server=ghcr.io --docker-username=<login> --docker-password=<token>
+# then: imagePullSecrets: [{name: ghcr}]
+imagePullSecrets: []
+
 # Pods; each runs `gateway.concurrency` browser tasks at a time.
 replicaCount: 1
 

@@ -34,7 +34,23 @@ docker run --rm -p 8080:8080 --shm-size=1g \
 ```
 
 `-e ALOHAJET_EMBEDDED_TOKEN` without a value passes the LLM key from your shell's environment: never write keys into
-files or commands. Site tools from the knowledge graph: `-e ALOHAJET_LOCAL_SITE_TOOLS=prod|dev|off`. Requests — `gateway/README.md`.
+files or commands. Site tools from the knowledge graph: `-e ALOHAJET_LOCAL_SITE_TOOLS=prod|dev|off` (the tools for GitHub, YouTube,
+Hugging Face, godbolt, Epoch AI and nebius.com are on `dev` only for now). Requests — `gateway/README.md`, e.g.:
+
+```sh
+curl -s -X POST 'http://127.0.0.1:8080/v1/tasks?wait=180' -H "Authorization: Bearer $KEY" \
+  -H 'content-type: application/json' -d '{"task":"Go to https://example.com and return the page title."}'
+```
+
+## Kubernetes
+
+`helm/alohajet/`. The image is private, so create a pull secret first and pass it:
+
+```sh
+kubectl create secret docker-registry ghcr --docker-server=ghcr.io --docker-username=<login> --docker-password=<token with read:packages>
+kubectl create secret generic tf --from-literal=api-key=<Token Factory key>
+helm install alohajet helm/alohajet --set 'imagePullSecrets[0].name=ghcr' --set llm.existingSecret=tf
+```
 
 Inside the image the browser is `/opt/aloha-browser/aloha_browser`.
 
