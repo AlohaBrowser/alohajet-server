@@ -29,12 +29,16 @@ docker run --rm -p 8080:8080 --shm-size=1g \
   -e ALOHAJET_EMBEDDED_BASE=https://api.tokenfactory.nebius.com/v1 \
   -e ALOHAJET_EMBEDDED_TOKEN \
   -e ALOHAJET_EMBEDDED_MODEL=deepseek-ai/DeepSeek-V4.1-Flash-1017 \
+  -e ALOHAJET_LOCAL_SITE_TOOLS=dev \
+  -e ALOHAJET_SNIPS_AUTOAPPROVE=1 \
   ghcr.io/alohabrowser/alohajet-server:0.1.0
 ```
 
 `-e ALOHAJET_EMBEDDED_TOKEN` without a value passes the LLM key from your shell's environment: never write keys into
-files or commands. Site tools from the knowledge graph: `-e ALOHAJET_LOCAL_SITE_TOOLS=prod|dev|off` (the tools for GitHub, YouTube,
-Hugging Face, godbolt, Epoch AI and nebius.com are on `dev` only for now). Requests — `gateway/README.md`, e.g.:
+files or commands. Site tools from the knowledge graph: `ALOHAJET_LOCAL_SITE_TOOLS=prod|dev|off` (the tools for GitHub,
+YouTube, Hugging Face, godbolt, Epoch AI and nebius.com are on `dev` only for now) and `ALOHAJET_SNIPS_AUTOAPPROVE=1` —
+without it a server has no one to approve a tool run, and the agent walks the site by hand instead. Requests —
+`gateway/README.md`, e.g.:
 
 ```sh
 curl -s -X POST 'http://127.0.0.1:8080/v1/tasks?wait=180' -H "Authorization: Bearer $KEY" \
@@ -48,7 +52,7 @@ curl -s -X POST 'http://127.0.0.1:8080/v1/tasks?wait=180' -H "Authorization: Bea
 ```sh
 kubectl create secret docker-registry ghcr --docker-server=ghcr.io --docker-username=<login> --docker-password=<token with read:packages>
 kubectl create secret generic tf --from-literal=api-key=<Token Factory key>
-helm install alohajet helm/alohajet --set 'imagePullSecrets[0].name=ghcr' --set llm.existingSecret=tf
+helm install alohajet helm/alohajet --set 'imagePullSecrets[0].name=ghcr' --set llm.existingSecret=tf --set siteTools.stand=dev
 ```
 
 Inside the image the browser is `/opt/aloha-browser/aloha_browser`.
